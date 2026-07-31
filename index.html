@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>けいさんカード タイムきろく</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- Google Fonts & Font Awesome Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            rounded: ['"M PLUS Rounded 1c"', 'sans-serif'],
+          },
+          colors: {
+            cardRed: '#ff5e5e',
+            cardBlue: '#3a86ff',
+            cardYellow: '#ffbe0b',
+            cardGreen: '#2ec4b6',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background-color: #f7f9fc;
+      user-select: none;
+    }
+    .card-btn {
+      transition: all 0.2s ease;
+    }
+    .card-btn:active {
+      transform: scale(0.95);
+    }
+    .card-selected {
+      ring-width: 4px;
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body class="bg-amber-50 min-h-screen text-slate-800 pb-12">
+
+  <!-- ヘッダー -->
+  <header class="bg-white border-b-4 border-amber-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">⏱️</span>
+        <h1 class="text-xl font-extrabold text-amber-600 tracking-wide">けいさんタイムきろく</h1>
+      </div>
+      <div id="total-count-badge" class="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full border border-amber-300">
+        れんしゅう: <span id="total-count">0</span>かい
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-md mx-auto px-4 pt-4 space-y-5">
+
+    <!-- ナビゲーションタブ -->
+    <div class="grid grid-cols-3 gap-2 bg-amber-200/60 p-1.5 rounded-2xl">
+      <button onclick="switchTab('timer')" id="tab-timer" class="py-2.5 rounded-xl font-bold text-sm transition-all bg-white text-amber-700 shadow-sm flex items-center justify-center gap-1">
+        <i class="fa-solid font-bold fa-stopwatch"></i> はかる
+      </button>
+      <button onclick="switchTab('graph')" id="tab-graph" class="py-2.5 rounded-xl font-bold text-sm transition-all text-amber-800 hover:bg-white/50 flex items-center justify-center gap-1">
+        <i class="fa-solid fa-chart-line"></i> グラフ
+      </button>
+      <button onclick="switchTab('history')" id="tab-history" class="py-2.5 rounded-xl font-bold text-sm transition-all text-amber-800 hover:bg-white/50 flex items-center justify-center gap-1">
+        <i class="fa-solid fa-list-check"></i> りれき
+      </button>
+    </div>
+
+    <!-- 1. タイム計測画面 -->
+    <section id="sec-timer" class="space-y-4">
+      
+      <!-- カード選択 -->
+      <div class="bg-white p-4 rounded-3xl shadow-sm border-2 border-slate-100 space-y-2">
+        <p class="text-xs font-bold text-slate-500 text-center">カードをえらんでね</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <!-- 赤 -->
+          <button onclick="selectCard('red')" id="card-btn-red" class="card-btn p-3 rounded-2xl bg-red-500 text-white font-bold text-left shadow-md flex items-center justify-between border-2 border-transparent">
+            <div>
+              <span class="text-xs opacity-90 block">あかカード</span>
+              <span class="text-base font-black">＋ たしざん</span>
+            </div>
+            <i class="fa-solid fa-plus text-xl opacity-80"></i>
+          </button>
+
+          <!-- 青 -->
+          <button onclick="selectCard('blue')" id="card-btn-blue" class="card-btn p-3 rounded-2xl bg-blue-500 text-white font-bold text-left shadow-md flex items-center justify-between border-2 border-transparent">
+            <div>
+              <span class="text-xs opacity-90 block">あおカード</span>
+              <span class="text-base font-black">－ ひきざん</span>
+            </div>
+            <i class="fa-solid fa-minus text-xl opacity-80"></i>
+          </button>
+
+          <!-- 黄 -->
+          <button onclick="selectCard('yellow')" id="card-btn-yellow" class="card-btn p-3 rounded-2xl bg-amber-400 text-slate-900 font-bold text-left shadow-md flex items-center justify-between border-2 border-transparent">
+            <div>
+              <span class="text-xs opacity-80 block">きいろカード</span>
+              <span class="text-base font-black">＋ たしざん</span>
+            </div>
+            <i class="fa-solid fa-plus text-xl opacity-80"></i>
+          </button>
+
+          <!-- 緑 -->
+          <button onclick="selectCard('green')" id="card-btn-green" class="card-btn p-3 rounded-2xl bg-emerald-500 text-white font-bold text-left shadow-md flex items-center justify-between border-2 border-transparent">
+            <div>
+              <span class="text-xs opacity-90 block">みどりカード</span>
+              <span class="text-base font-black">－ ひきざん</span>
+            </div>
+            <i class="fa-solid fa-minus text-xl opacity-80"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- タイマー本体 -->
+      <div class="bg-white p-6 rounded-3xl shadow-sm border-2 border-slate-100 text-center space-y-5">
+        
+        <!-- 現在選択中のカード表示 -->
+        <div id="selected-card-badge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold bg-red-100 text-red-600">
+          <span class="w-3 h-3 rounded-full bg-red-500"></span>
+          <span>あかカード（たしざん）</span>
+        </div>
+
+        <!-- デジタル時計表示 -->
+        <div class="py-2">
+          <div id="timer-display" class="font-mono text-6xl font-black tracking-wider text-slate-800">
+            00:00<span class="text-2xl text-slate-400">.00</span>
+          </div>
+        </div>
+
+        <!-- 操作ボタン -->
+        <div class="flex items-center justify-center gap-3">
+          <!-- スタート/ストップ -->
+          <button id="btn-start" onclick="toggleTimer()" class="flex-1 py-4 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-extrabold text-xl rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2">
+            <i class="fa-solid fa-play"></i> スタート
+          </button>
+          
+          <!-- リセット -->
+          <button id="btn-reset" onclick="resetTimer()" class="w-16 h-14 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-600 rounded-2xl font-bold flex items-center justify-center transition-all">
+            <i class="fa-solid fa-rotate-left text-xl"></i>
+          </button>
+        </div>
+
+        <!-- きろくするボタン -->
+        <button id="btn-save" onclick="saveRecord()" disabled class="w-full py-4 bg-amber-400 text-slate-900 opacity-50 font-black text-lg rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 border-b-4 border-amber-500">
+          <i class="fa-solid fa-star text-amber-800"></i> きろくする！
+        </button>
+      </div>
+
+      <!-- 今日の自己ベスト情報 -->
+      <div class="bg-amber-100/70 p-4 rounded-2xl border border-amber-200 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-amber-400 text-amber-900 flex items-center justify-center text-lg font-bold shadow-sm">
+            🏆
+          </div>
+          <div>
+            <div id="best-card-name" class="text-xs font-bold text-amber-800">あかカードの べすとタイム</div>
+            <div id="best-time-display" class="text-lg font-black text-amber-900">--:--</div>
+          </div>
+        </div>
+        <span id="best-badge" class="hidden bg-red-500 text-white text-xs font-bold px-2.5 py-1 rounded-full animate-bounce">
+          さいこうきろく!
+        </span>
+      </div>
+
+    </section>
+
+    <!-- 2. グラフ画面 -->
+    <section id="sec-graph" class="space-y-4 hidden">
+      
+      <!-- グラフフィルター -->
+      <div class="bg-white p-4 rounded-3xl shadow-sm border-2 border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-extrabold text-base text-slate-700 flex items-center gap-2">
+            <i class="fa-solid fa-chart-line text-amber-500"></i> 成長グラフ
+          </h2>
+          <!-- 表示対象選択 -->
+          <select id="graph-filter" onchange="updateGraph()" class="bg-slate-100 font-bold text-sm text-slate-700 px-3 py-1.5 rounded-xl border-none outline-none">
+            <option value="all">ぜんぶのカード</option>
+            <option value="red">あか（たしざん）</option>
+            <option value="blue">あお（ひきざん）</option>
+            <option value="yellow">きいろ（たしざん）</option>
+            <option value="green">みどり（ひきざん）</option>
+          </select>
+        </div>
+
+        <!-- グラフ描画エリア -->
+        <div class="relative w-full h-64">
+          <canvas id="timeChart"></canvas>
+        </div>
+        <p class="text-xs text-center text-slate-400 font-bold">※下に行くほどタイムが速くてすごいよ！</p>
+      </div>
+
+      <!-- カードごとのベストタイムサマリー -->
+      <div class="bg-white p-4 rounded-3xl shadow-sm border-2 border-slate-100 space-y-3">
+        <h3 class="font-extrabold text-sm text-slate-700">カードごとの さいこうタイム</h3>
+        
+        <div class="grid grid-cols-2 gap-2">
+          <!-- 赤 -->
+          <div class="p-3 bg-red-50 rounded-2xl border border-red-100">
+            <span class="text-xs font-bold text-red-600 block">あか（たし）</span>
+            <span id="summary-best-red" class="text-base font-black text-red-800">--:--</span>
+          </div>
+          <!-- 青 -->
+          <div class="p-3 bg-blue-50 rounded-2xl border border-blue-100">
+            <span class="text-xs font-bold text-blue-600 block">あお（ひき）</span>
+            <span id="summary-best-blue" class="text-base font-black text-blue-800">--:--</span>
+          </div>
+          <!-- 黄 -->
+          <div class="p-3 bg-amber-50 rounded-2xl border border-amber-100">
+            <span class="text-xs font-bold text-amber-600 block">きいろ（たし）</span>
+            <span id="summary-best-yellow" class="text-base font-black text-amber-800">--:--</span>
+          </div>
+          <!-- 緑 -->
+          <div class="p-3 bg-emerald-50 rounded-2xl border border-emerald-100">
+            <span class="text-xs font-bold text-emerald-600 block">みどり（ひき）</span>
+            <span id="summary-best-green" class="text-base font-black text-emerald-800">--:--</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 3. 履歴画面 -->
+    <section id="sec-history" class="space-y-4 hidden">
+      <div class="bg-white p-4 rounded-3xl shadow-sm border-2 border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-extrabold text-base text-slate-700 flex items-center gap-2">
+            <i class="fa-solid fa-clock-rotate-left text-amber-500"></i> これまでのきろく
+          </h2>
+          <button onclick="confirmClearAll()" class="text-xs text-red-400 hover:text-red-600 font-bold px-2 py-1">
+            すべてけす
+          </button>
+        </div>
+
+        <!-- 記録リスト -->
+        <div id="history-list" class="space-y-2 max-h-96 overflow-y-auto pr-1">
+          <!-- JSで動的生成 -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 記録成功モーダルダイアログ -->
+  <div id="modal-success" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white w-full max-w-sm p-6 rounded-3xl text-center space-y-4 shadow-2xl border-4 border-amber-300 transform transition-all scale-95 opacity-0" id="modal-card">
+      <div class="text-5xl">🎉</div>
+      <div>
+        <h3 class="text-xl font-black text-slate-800">きろく かんりょう！</h3>
+        <p id="modal-msg" class="text-sm font-bold text-amber-600 mt-1">よくがんばったね！</p>
+      </div>
+
+      <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200">
+        <div id="modal-card-type" class="text-xs font-bold text-slate-500">あかカード（たしざん）</div>
+        <div id="modal-time" class="text-3xl font-black text-slate-800 my-1">00:45.20</div>
+        <div id="modal-is-best" class="text-xs font-extrabold text-red-500 hidden">✨ 自己ベストこうしん！ ✨</div>
+      </div>
+
+      <button onclick="closeModal()" class="w-full py-3 bg-amber-400 hover:bg-amber-500 text-slate-900 font-black text-base rounded-xl shadow-md border-b-4 border-amber-500">
+        OK！
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // --- データ定義 & 定数 ---
+    const CARDS = {
+      red: { name: 'あかカード', type: 'たしざん', color: '#ff5e5e', bgClass: 'bg-red-500', badgeBg: 'bg-red-100', badgeText: 'text-red-600', dotBg: 'bg-red-500' },
+      blue: { name: 'あおカード', type: 'ひきざん', color: '#3a86ff', bgClass: 'bg-blue-500', badgeBg: 'bg-blue-100', badgeText: 'text-blue-600', dotBg: 'bg-blue-500' },
+      yellow: { name: 'きいろカード', type: 'たしざん', color: '#ffbe0b', bgClass: 'bg-amber-400', badgeBg: 'bg-amber-100', badgeText: 'text-amber-700', dotBg: 'bg-amber-400' },
+      green: { name: 'みどりカード', type: 'ひきざん', color: '#2ec4b6', bgClass: 'bg-emerald-500', badgeBg: 'bg-emerald-100', badgeText: 'text-emerald-600', dotBg: 'bg-emerald-500' }
+    };
+
+    let selectedCard = 'red';
+    let timerInterval = null;
+    let startTime = 0;
+    let elapsedTime = 0;
+    let isRunning = false;
+    let records = [];
+    let chartInstance = null;
+
+    // --- 初期化 ---
+    window.addEventListener('DOMContentLoaded', () => {
+      loadRecords();
+      selectCard('red');
+      updateTotalCount();
+      initChart();
+    });
+
+    // --- タブ切り替え ---
+    function switchTab(tab) {
+      document.getElementById('sec-timer').classList.add('hidden');
+      document.getElementById('sec-graph').classList.add('hidden');
+      document.getElementById('sec-history').classList.add('hidden');
+
+      document.getElementById('tab-timer').className = "py-2.5 rounded-xl font-bold text-sm transition-all text-amber-800 hover:bg-white/50 flex items-center justify-center gap-1";
+      document.getElementById('tab-graph').className = "py-2.5 rounded-xl font-bold text-sm transition-all text-amber-800 hover:bg-white/50 flex items-center justify-center gap-1";
+      document.getElementById('tab-history').className = "py-2.5 rounded-xl font-bold text-sm transition-all text-amber-800 hover:bg-white/50 flex items-center justify-center gap-1";
+
+      const activeClass = "py-2.5 rounded-xl font-bold text-sm transition-all bg-white text-amber-700 shadow-sm flex items-center justify-center gap-1";
+
+      if (tab === 'timer') {
+        document.getElementById('sec-timer').classList.remove('hidden');
+        document.getElementById('tab-timer').className = activeClass;
+      } else if (tab === 'graph') {
+        document.getElementById('sec-graph').classList.remove('hidden');
+        document.getElementById('tab-graph').className = activeClass;
+        updateGraph();
+        updateSummaryBests();
+      } else if (tab === 'history') {
+        document.getElementById('sec-history').classList.remove('hidden');
+        document.getElementById('tab-history').className = activeClass;
+        renderHistory();
+      }
+    }
+
+    // --- カード選択 ---
+    function selectCard(cardKey) {
+      if (isRunning) return; // 計測中は切り替え不可
+
+      selectedCard = cardKey;
+      const card = CARDS[cardKey];
+
+      // スタイルリセット＆選択適用
+      Object.keys(CARDS).forEach(k => {
+        const btn = document.getElementById(`card-btn-${k}`);
+        btn.classList.remove('ring-4', 'ring-slate-800', 'scale-105');
+      });
+
+      const selectedBtn = document.getElementById(`card-btn-${cardKey}`);
+      selectedBtn.classList.add('ring-4', 'ring-slate-800', 'scale-105');
+
+      // バッジ更新
+      const badge = document.getElementById('selected-card-badge');
+      badge.className = `inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold ${card.badgeBg} ${card.badgeText}`;
+      badge.innerHTML = `<span class="w-3 h-3 rounded-full ${card.dotBg}"></span><span>${card.name}（${card.type}）</span>`;
+
+      // ベストタイム更新
+      updateBestDisplay();
+    }
+
+    // --- タイマー処理 ---
+    function toggleTimer() {
+      if (isRunning) {
+        // ストップ
+        clearInterval(timerInterval);
+        isRunning = false;
+        
+        const btnStart = document.getElementById('btn-start');
+        btnStart.innerHTML = `<i class="fa-solid fa-play"></i> 再スタート`;
+        btnStart.className = "flex-1 py-4 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-extrabold text-xl rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2";
+
+        // きろくボタン有効化
+        const btnSave = document.getElementById('btn-save');
+        btnSave.disabled = false;
+        btnSave.classList.remove('opacity-50');
+        btnSave.classList.add('hover:bg-amber-500', 'active:scale-95');
+
+      } else {
+        // スタート
+        startTime = Date.now() - elapsedTime;
+        timerInterval = setInterval(updateTimerDisplay, 10);
+        isRunning = true;
+
+        const btnStart = document.getElementById('btn-start');
+        btnStart.innerHTML = `<i class="fa-solid fa-pause"></i> ストップ`;
+        btnStart.className = "flex-1 py-4 bg-red-500 hover:bg-red-600 active:scale-95 text-white font-extrabold text-xl rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2";
+
+        const btnSave = document.getElementById('btn-save');
+        btnSave.disabled = true;
+        btnSave.classList.add('opacity-50');
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      isRunning = false;
+      elapsedTime = 0;
+
+      document.getElementById('timer-display').innerHTML = `00:00<span class="text-2xl text-slate-400">.00</span>`;
+
+      const btnStart = document.getElementById('btn-start');
+      btnStart.innerHTML = `<i class="fa-solid fa-play"></i> スタート`;
+      btnStart.className = "flex-1 py-4 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-extrabold text-xl rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2";
+
+      const btnSave = document.getElementById('btn-save');
+      btnSave.disabled = true;
+      btnSave.classList.add('opacity-50');
+    }
+
+    function updateTimerDisplay() {
+      elapsedTime = Date.now() - startTime;
+      document.getElementById('timer-display').innerHTML = formatTimeHTML(elapsedTime);
+    }
+
+    function formatTimeHTML(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const min = Math.floor(totalSec / 60);
+      const sec = totalSec % 60;
+      const cs = Math.floor((ms % 1000) / 10);
+
+      const minStr = String(min).padStart(2, '0');
+      const secStr = String(sec).padStart(2, '0');
+      const csStr = String(cs).padStart(2, '0');
+
+      return `${minStr}:${secStr}<span class="text-2xl text-slate-400">.${csStr}</span>`;
+    }
+
+    function formatTimeText(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const min = Math.floor(totalSec / 60);
+      const sec = totalSec % 60;
+      const cs = Math.floor((ms % 1000) / 10);
+
+      const minStr = String(min).padStart(2, '0');
+      const secStr = String(sec).padStart(2, '0');
+      const csStr = String(cs).padStart(2, '0');
+
+      return `${minStr}:${secStr}.${csStr}`;
+    }
+
+    // --- 記録保存 ---
+    function saveRecord() {
+      if (elapsedTime <= 0) return;
+
+      const currentBest = getBestTime(selectedCard);
+      const isBest = currentBest === null || elapsedTime < currentBest;
+
+      const now = new Date();
+      const dateStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+      const record = {
+        id: Date.now(),
+        card: selectedCard,
+        timeMs: elapsedTime,
+        timeStr: formatTimeText(elapsedTime),
+        date: dateStr,
+        timestamp: now.getTime()
+      };
+
+      records.push(record);
+      localStorage.setItem('math_card_records', JSON.stringify(records));
+
+      updateTotalCount();
+      updateBestDisplay();
+
+      // 紙ふぶき演出 (自己ベスト時または毎回)
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: isBest ? 100 : 40,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      }
+
+      // モーダル表示
+      showModal(record, isBest);
+
+      // タイマーリセット
+      resetTimer();
+    }
+
+    // --- モーダル表示 ---
+    function showModal(record, isBest) {
+      const cardInfo = CARDS[record.card];
+      document.getElementById('modal-card-type').innerText = `${cardInfo.name}（${cardInfo.type}）`;
+      document.getElementById('modal-time').innerText = record.timeStr;
+      
+      const isBestElem = document.getElementById('modal-is-best');
+      const modalMsg = document.getElementById('modal-msg');
+
+      if (isBest) {
+        isBestElem.classList.remove('hidden');
+        modalMsg.innerText = "すごーい！ さいこうきろく更新だよ！🎉";
+      } else {
+        isBestElem.classList.add('hidden');
+        modalMsg.innerText = "きょうも よくがんばったね！👏";
+      }
+
+      const modal = document.getElementById('modal-success');
+      const modalCard = document.getElementById('modal-card');
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modalCard.classList.remove('scale-95', 'opacity-0');
+        modalCard.classList.add('scale-100', 'opacity-100');
+      }, 10);
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('modal-success');
+      const modalCard = document.getElementById('modal-card');
+      modalCard.classList.remove('scale-100', 'opacity-100');
+      modalCard.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 200);
+    }
+
+    // --- ローカルストレージ管理 ---
+    function loadRecords() {
+      const saved = localStorage.getItem('math_card_records');
+      if (saved) {
+        try {
+          records = JSON.parse(saved);
+        } catch (e) {
+          records = [];
+        }
+      }
+    }
+
+    function updateTotalCount() {
+      document.getElementById('total-count').innerText = records.length;
+    }
+
+    function getBestTime(cardKey) {
+      const cardRecords = records.filter(r => r.card === cardKey);
+      if (cardRecords.length === 0) return null;
+      return Math.min(...cardRecords.map(r => r.timeMs));
+    }
+
+    function updateBestDisplay() {
+      const card = CARDS[selectedCard];
+      document.getElementById('best-card-name').innerText = `${card.name}の べすとタイム`;
+      
+      const best = getBestTime(selectedCard);
+      if (best !== null) {
+        document.getElementById('best-time-display').innerText = formatTimeText(best);
+      } else {
+        document.getElementById('best-time-display').innerText = '--:--';
+      }
+    }
+
+    // --- 履歴表示 ---
+    function renderHistory() {
+      const listContainer = document.getElementById('history-list');
+      if (records.length === 0) {
+        listContainer.innerHTML = `<div class="text-center py-8 text-slate-400 font-bold text-sm">まだ きろくがありません</div>`;
+        return;
+      }
+
+      const sorted = [...records].sort((a, b) => b.timestamp - a.timestamp);
+
+      listContainer.innerHTML = sorted.map(r => {
+        const card = CARDS[r.card];
+        return `
+          <div class="flex items-center justify-between p-3 bg-slate-50 rounded-2xl border border-slate-100">
+            <div class="flex items-center gap-3">
+              <span class="w-3 h-3 rounded-full ${card.dotBg}"></span>
+              <div>
+                <div class="text-xs font-bold text-slate-500">${card.name} · <span class="text-slate-400">${r.date}</span></div>
+                <div class="text-base font-black text-slate-800">${r.timeStr}</div>
+              </div>
+            </div>
+            <button onclick="deleteRecord(${r.id})" class="text-slate-300 hover:text-red-500 p-2 text-sm transition-colors">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function deleteRecord(id) {
+      if (confirm('このきろくを けしても いいですか？')) {
+        records = records.filter(r => r.id !== id);
+        localStorage.setItem('math_card_records', JSON.stringify(records));
+        renderHistory();
+        updateTotalCount();
+        updateBestDisplay();
+      }
+    }
+
+    function confirmClearAll() {
+      if (confirm('ほんとうに すべてのきろくを けしますか？')) {
+        records = [];
+        localStorage.setItem('math_card_records', JSON.stringify(records));
+        renderHistory();
+        updateTotalCount();
+        updateBestDisplay();
+      }
+    }
+
+    // --- グラフ描画 ---
+    function initChart() {
+      const ctx = document.getElementById('timeChart').getContext('2d');
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: []
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: true,
+              position: 'bottom',
+              labels: {
+                font: { family: 'M PLUS Rounded 1c', weight: 'bold' },
+                boxWidth: 12
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const sec = context.raw;
+                  const min = Math.floor(sec / 60);
+                  const remSec = (sec % 60).toFixed(2);
+                  return ` タイム: ${min > 0 ? min + '分' : ''}${remSec}秒`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              reverse: true, // タイム短縮が上に行くように逆軸
+              title: {
+                display: true,
+                text: 'タイム（びょう）',
+                font: { family: 'M PLUS Rounded 1c', weight: 'bold' }
+              },
+              ticks: {
+                font: { family: 'M PLUS Rounded 1c' }
+              }
+            },
+            x: {
+              ticks: {
+                font: { family: 'M PLUS Rounded 1c' },
+                maxRotation: 45,
+                minRotation: 0
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function updateGraph() {
+      if (!chartInstance) return;
+
+      const filter = document.getElementById('graph-filter').value;
+      let targetCards = filter === 'all' ? ['red', 'blue', 'yellow', 'green'] : [filter];
+
+      // ソート済みデータ
+      const sortedRecords = [...records].sort((a, b) => a.timestamp - b.timestamp);
+
+      // X軸ラベル（ユニークな日付・回数順）
+      const labels = sortedRecords.map((r, i) => `${r.date.split(' ')[0]} (#${i+1})`);
+
+      const datasets = [];
+
+      targetCards.forEach(cardKey => {
+        const cardInfo = CARDS[cardKey];
+        const cardData = sortedRecords.map(r => {
+          if (r.card === cardKey) {
+            return (r.timeMs / 1000).toFixed(2); // 秒数に変換
+          }
+          return null; // 該当しないポイントはスキップ
+        });
+
+        // 記録がある場合のみデータセット追加
+        if (cardData.some(d => d !== null)) {
+          datasets.push({
+            label: cardInfo.name,
+            data: cardData,
+            borderColor: cardInfo.color,
+            backgroundColor: cardInfo.color,
+            borderWidth: 3,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            spanGaps: true, // データの欠損を線で繋ぐ
+            tension: 0.2
+          });
+        }
+      });
+
+      chartInstance.data.labels = labels;
+      chartInstance.data.datasets = datasets;
+      chartInstance.update();
+    }
+
+    function updateSummaryBests() {
+      Object.keys(CARDS).forEach(cardKey => {
+        const best = getBestTime(cardKey);
+        const elem = document.getElementById(`summary-best-${cardKey}`);
+        if (best !== null) {
+          elem.innerText = formatTimeText(best);
+        } else {
+          elem.innerText = '--:--';
+        }
+      });
+    }
+  </script>
+</body>
+</html>
